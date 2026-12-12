@@ -1,21 +1,29 @@
 <?php
-$uname = "RESTAURANT";   // หรือ user ใหม่ที่คุณสร้างเอง
-$pass = "1234";      // รหัสจริงของ Oracle User
-$service = "XEPDB1"; // service name จาก SQL Developer
-
-$conn = oci_connect($uname, $pass, "localhost/XEPDB1", 'UTF8');
+// Set ORACLE_USER, ORACLE_PASSWORD, ORACLE_CONNECT_STRING in your local environment.
+$uname = getenv('ORACLE_USER');
+$pass = getenv('ORACLE_PASSWORD');
+$connectString = getenv('ORACLE_CONNECT_STRING');
 
 date_default_timezone_set('Asia/Bangkok');
 
-// และเพิ่มหลัง oci_connect()
-$timezone_sql = "ALTER SESSION SET TIME_ZONE = 'Asia/Bangkok'";
-$tz_stid = oci_parse($conn, $timezone_sql);
-oci_execute($tz_stid);
+if (!$uname || !$pass || !$connectString) {
+    http_response_code(500);
+    error_log('Oracle database environment variables are not configured.');
+    exit('Database configuration is missing. Please configure the local environment.');
+}
 
-if(!$conn){
+$conn = oci_connect($uname, $pass, $connectString, 'UTF8');
+
+if (!$conn) {
     $e = oci_error();
-    echo "Connection Failed: " . $e['message'];
-} else {
-    // echo "Connected!";  // ปิดไว้ก็ได้
+    error_log('Oracle connection failed: ' . ($e['message'] ?? 'Unknown error'));
+    http_response_code(500);
+    exit('Database connection failed. Check the server logs.');
+}
+
+$timezoneSql = "ALTER SESSION SET TIME_ZONE = 'Asia/Bangkok'";
+$timezoneStatement = oci_parse($conn, $timezoneSql);
+if ($timezoneStatement) {
+    oci_execute($timezoneStatement);
 }
 ?>
