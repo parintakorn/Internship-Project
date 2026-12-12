@@ -1,15 +1,23 @@
 <?php
-// Set ORACLE_USER, ORACLE_PASSWORD, ORACLE_CONNECT_STRING in your local environment.
-$uname = getenv('ORACLE_USER');
-$pass = getenv('ORACLE_PASSWORD');
-$connectString = getenv('ORACLE_CONNECT_STRING');
+$configFile = __DIR__ . '/config.local.php';
+
+if (!is_file($configFile)) {
+    http_response_code(500);
+    error_log('Missing config.local.php. Copy config.local.example.php and fill in local credentials.');
+    exit('Database configuration is missing. See README for setup instructions.');
+}
+
+$dbConfig = require $configFile;
+$uname = $dbConfig['username'] ?? '';
+$pass = $dbConfig['password'] ?? '';
+$connectString = $dbConfig['connect_string'] ?? '';
 
 date_default_timezone_set('Asia/Bangkok');
 
 if (!$uname || !$pass || !$connectString) {
     http_response_code(500);
-    error_log('Oracle database environment variables are not configured.');
-    exit('Database configuration is missing. Please configure the local environment.');
+    error_log('Oracle database configuration is incomplete.');
+    exit('Database configuration is incomplete. Check config.local.php.');
 }
 
 $conn = oci_connect($uname, $pass, $connectString, 'UTF8');
