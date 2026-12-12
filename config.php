@@ -1,13 +1,21 @@
 <?php
-$uname = "RESTAURANT";
-$pass = "1234";
-$service = "XEPDB1";
+// Set ORACLE_USER, ORACLE_PASSWORD, ORACLE_CONNECT_STRING in your local environment.
+$uname = getenv('ORACLE_USER');
+$pass = getenv('ORACLE_PASSWORD');
+$connectString = getenv('ORACLE_CONNECT_STRING');
 
-$conn = oci_connect($uname, $pass, "localhost/$service", 'UTF8');
+if (!$uname || !$pass || !$connectString) {
+    http_response_code(500);
+    error_log('Oracle database environment variables are not configured.');
+    exit('Database configuration is missing. Please configure the local environment.');
+}
 
-if(!$conn){
+$conn = oci_connect($uname, $pass, $connectString, 'UTF8');
+
+if (!$conn) {
     $e = oci_error();
-    echo "Connection Failed: " . $e['message'];
-    exit;
+    error_log('Oracle connection failed: ' . ($e['message'] ?? 'Unknown error'));
+    http_response_code(500);
+    exit('Database connection failed. Check the server logs.');
 }
 ?>
